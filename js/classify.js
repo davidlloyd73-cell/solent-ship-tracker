@@ -16,6 +16,7 @@ window.Classify = (function () {
     container: { label: "Container ship", key: "container" },
     cruise:    { label: "Cruise ship",    key: "cruise" },
     ferry:     { label: "Ferry",          key: "ferry" },
+    unknown:   { label: "Identifying…",   key: "unknown" },
     other:     { label: "Other vessel",   key: "other" }
   };
 
@@ -70,7 +71,8 @@ window.Classify = (function () {
       label: CATEGORIES[category].label,
       isContainer: category === "container",
       isCruise: category === "cruise",
-      isFerry: category === "ferry"
+      isFerry: category === "ferry",
+      isUnknown: category === "unknown"
     };
   }
 
@@ -132,6 +134,17 @@ window.Classify = (function () {
     if (cargo && loa >= cfg.bigShipLoaM) {
       return verdict("container", "possible", null,
                      `cargo ship, ${Math.round(loa)} m — a box boat or a car carrier`);
+    }
+
+    // Nothing has identified it yet. A ship broadcasts its position every
+    // few seconds but its name, type and size only every six minutes, so
+    // for the first few minutes of its life every vessel looks like this.
+    // It must not be silently dropped — the ship you can see out of the
+    // window may well be one of these.
+    if (noType) {
+      return verdict("unknown", "unknown", null,
+                     name ? "waiting for this ship to say what it is"
+                          : "waiting for name and type");
     }
 
     return verdict("other", "no", null, typeLabel(v.type));

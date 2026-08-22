@@ -66,13 +66,24 @@
         Cruise ships</label>
       <label class="checkbox"><input id="show-ferry" type="checkbox">
         Ferries</label>
+      <label class="checkbox"><input id="show-unknown" type="checkbox" checked>
+        Not identified yet</label>
       <label class="checkbox"><input id="show-other" type="checkbox">
         Everything else</label>
     </div>
     <p class="hint">AIS can't tell a container ship from a car carrier, or the
        Queen Mary 2 from the Ryde hovercraft — it only broadcasts "cargo" or
        "passenger". Names fill the gap where they can; anything still unsure is
-       tagged <span class="tag tag-possible">possible</span>.</p>
+       tagged <span class="tag tag-possible">possible</span>. A ship broadcasts
+       its position every few seconds but its name and type only every six
+       minutes, so new arrivals sit under "not identified yet" for a while.</p>
+  </div>
+
+  <div class="setting diag-block">
+    <label>What the feed is actually doing</label>
+    <div id="diagnostics" class="diag">Starting up…</div>
+    <p class="hint">If you can see a ship from the window that isn't on the
+       board, look for it here first — this list ignores the filters above.</p>
   </div>
 </section>
 

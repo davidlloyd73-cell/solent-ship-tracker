@@ -9,8 +9,12 @@
   const el = id => document.getElementById(id);
   // Which categories are on the board. Ferries and everything else are
   // off by default — they'd bury the ships you're actually waiting for.
-  const show = { container: true, cruise: true, ferry: false, other: false };
-  const CATS = ["container", "cruise", "ferry", "other"];
+  // Ferries and known "other" traffic are off by default — they'd bury the
+  // ships you're waiting for. Unidentified ships stay ON: one of them may be
+  // the liner you can see out of the window.
+  const show = { container: true, cruise: true, ferry: false,
+                 unknown: true, other: false };
+  const CATS = ["container", "cruise", "ferry", "unknown", "other"];
   let refreshTimer = null;
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -126,12 +130,65 @@
     }
   }
 
+  /* Everything needed to answer "I can see a ship, why isn't it listed?" —
+     deliberately ignoring the category filters. */
+  function updateDiagnostics(all, counts) {
+    const box = el("diagnostics");
+    const st = window.Ais.stats;
+    const lines = [];
+
+    if (window.Demo.running) {
+      lines.push(row("Feed", "demonstration ships — no live data"));
+    } else if (!window.Ais.getKey()) {
+      lines.push(row("Feed", "no API key set"));
+    } else {
+      const msgs = st.positions + st.statics;
+      lines.push(row("Reports received", msgs ? msgs.toLocaleString() : "none yet"));
+      lines.push(row("Last report", st.lastMessageAt
+        ? window.UI.ago((Date.now() - st.lastMessageAt) / 1000) : "—"));
+      if (st.reconnects) {
+        lines.push(row("Reconnects", `${st.reconnects} — if this keeps climbing, ` +
+          `the same key may be open in another tab or on another device`));
+      }
+    }
+
+    const SHORT = { container: "container", cruise: "cruise", ferry: "ferry",
+                    unknown: "not yet identified", other: "other" };
+    lines.push(row("Tracking", `${all.length} vessels`));
+    lines.push(row("Of which",
+      CATS.filter(c => counts[c]).map(c => `${counts[c]} ${SHORT[c]}`).join(", ") || "—"));
+
+    const nearest = all
+      .filter(v => v.visibility.distNm != null)
+      .sort((a, b) => a.visibility.distNm - b.visibility.distNm)
+      .slice(0, 6);
+
+    if (nearest.length) {
+      lines.push('<div class="diag-head">Nearest vessels, whatever they are</div>');
+      lines.push('<ul class="diag-list">' + nearest.map(v => {
+        const vis = v.visibility;
+        return `<li><span class="cat cat-${v.class.category}">${
+          window.UI.escapeHtml(v.name || "MMSI " + v.mmsi)}</span> — ` +
+          `${window.UI.escapeHtml(v.class.label)}, ` +
+          `${vis.distNm.toFixed(1)} nm at ${Math.round(vis.bearing)}° ${vis.compass}` +
+          `${vis.visible ? ", in view" : ""}</li>`;
+      }).join("") + "</ul>");
+    }
+
+    box.innerHTML = lines.join("");
+  }
+
+  function row(label, value) {
+    return `<div class="diag-row"><span>${window.UI.escapeHtml(label)}</span>` +
+           `<strong>${value}</strong></div>`;
+  }
+
   /* --- the loop ----------------------------------------------------- */
 
   function refresh() {
     window.Fleet.prune();
     const all = window.Fleet.snapshot();
-    const counts = { container: 0, cruise: 0, ferry: 0, other: 0 };
+    const counts = { container: 0, cruise: 0, ferry: 0, unknown: 0, other: 0 };
     all.forEach(v => { counts[v.class.category]++; });
     const vessels = all.filter(v => show[v.class.category]);
 
@@ -155,6 +212,7 @@
     el("count-leaving").textContent = out.length;
     el("tracking-count").textContent = all.length;
     updateFeedInfo(all.length, counts);
+    updateDiagnostics(all, counts);
   }
 
   /* An empty list is ambiguous: is the feed dead, or is the Solent just
