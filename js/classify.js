@@ -1,17 +1,29 @@
 /* ------------------------------------------------------------------
-   classify.js — working out which of these is a container ship.
+   classify.js — working out what sort of ship this is.
 
-   AIS is no help on its own: every cargo ship broadcasts a type in the
-   70-79 band, whether it's stacked with boxes, full of grain or a car
-   carrier. So we take the ship's name and its size into account too,
-   and we're honest about how sure we are.
+   AIS is only half the answer. Every cargo ship broadcasts a type in
+   the 70-79 band whether it's stacked with boxes, full of grain or a
+   car carrier; every passenger ship broadcasts 60-69 whether it's the
+   Queen Mary 2 or the Ryde hovercraft. So the type narrows it down and
+   the name settles it — and where the name doesn't settle it, we say
+   so rather than guessing.
    ------------------------------------------------------------------ */
 
 window.Classify = (function () {
   const cfg = window.CONFIG.fleet;
 
+  const CATEGORIES = {
+    container: { label: "Container ship", key: "container" },
+    cruise:    { label: "Cruise ship",    key: "cruise" },
+    ferry:     { label: "Ferry",          key: "ferry" },
+    other:     { label: "Other vessel",   key: "other" }
+  };
+
   function isCargoType(type) {
     return type >= cfg.cargoTypeRange[0] && type <= cfg.cargoTypeRange[1];
+  }
+  function isPassengerType(type) {
+    return type >= cfg.passengerTypeRange[0] && type <= cfg.passengerTypeRange[1];
   }
 
   /* Ship type, in words, for the ones we're likely to meet. */
@@ -26,69 +38,113 @@ window.Classify = (function () {
     return "Other";
   }
 
-  /* Does the name belong to a container line we recognise? */
-  function operatorFromName(name) {
-    if (!name) return null;
-    const n = name.trim().toUpperCase();
-    for (const o of cfg.containerOperators) {
+  const clean = name => (name || "").trim().toUpperCase();
+
+  function operatorFrom(name, list) {
+    const n = clean(name);
+    if (!n) return null;
+    for (const o of list) {
       if (n.startsWith(o.match)) return o.operator;
     }
     return null;
   }
 
-  function hasContainerNameShape(name) {
-    if (!name) return false;
-    const n = name.trim().toUpperCase();
-    return cfg.containerNameSuffixes.some(s => n.endsWith(s));
+  function endsWithAny(name, suffixes) {
+    const n = clean(name);
+    return !!n && suffixes.some(s => n.endsWith(s));
   }
 
-  /* The verdict: is this a box boat, and how confident are we?
-     Returns { isContainer, confidence, operator, why }. */
-  function classify(v) {
-    const operator = operatorFromName(v.name);
-    const cargo = isCargoType(v.type);
-    const big = v.loaM >= cfg.bigShipLoaM;
+  function isNamed(name, list) {
+    const n = clean(name);
+    return !!n && list.includes(n);
+  }
 
+  function startsWithAny(name, prefixes) {
+    const n = clean(name);
+    return !!n && prefixes.some(p => n.startsWith(p));
+  }
+
+  function verdict(category, confidence, operator, why) {
+    return {
+      category, confidence, operator, why,
+      label: CATEGORIES[category].label,
+      isContainer: category === "container",
+      isCruise: category === "cruise",
+      isFerry: category === "ferry"
+    };
+  }
+
+  /* What is it, and how sure are we? */
+  function classify(v) {
+    const name = clean(v.name);
+    const cargo = isCargoType(v.type);
+    const passenger = isPassengerType(v.type);
+    const loa = v.loaM || 0;
+    const noType = v.type == null;
+
+    /* --- ferries ------------------------------------------------- */
+    // Checked first: they're passenger ships, and the cross-Channel
+    // boats are big enough to pass the cruise size test.
+    if (isNamed(name, cfg.ferryShipNames)) {
+      return verdict("ferry", "certain", null, "Solent or Channel ferry");
+    }
+    if ((passenger || noType) && startsWithAny(name, cfg.ferryNamePrefixes)) {
+      return verdict("ferry", "likely", null, "name matches a local ferry");
+    }
+
+    /* --- cruise ships -------------------------------------------- */
+    if (isNamed(name, cfg.cruiseShipNames)) {
+      return verdict("cruise", passenger || noType ? "certain" : "likely",
+                     null, "known Southampton cruise ship");
+    }
+    const cruiseOp = operatorFrom(name, cfg.cruiseOperators);
+    if (cruiseOp && passenger) {
+      return verdict("cruise", "certain", cruiseOp, `${cruiseOp} ship`);
+    }
+    if (endsWithAny(name, cfg.cruiseNameSuffixes) && (passenger || noType)) {
+      const op = name.endsWith(" OF THE SEAS") ? "Royal Caribbean" : "Princess Cruises";
+      return verdict("cruise", passenger ? "certain" : "likely", op, `${op} ship`);
+    }
+    if (passenger && loa >= cfg.cruiseLoaM) {
+      return verdict("cruise", "likely", null,
+                     `passenger ship, ${Math.round(loa)} m — too big for a ferry`);
+    }
+    if (passenger) {
+      // Small passenger vessel: a ferry, a pilot boat, an excursion trip.
+      return verdict("ferry", loa ? "possible" : "possible", null,
+                     "small passenger vessel");
+    }
+
+    /* --- container ships ------------------------------------------ */
     // A recognised name only settles it if the ship also says it's cargo.
     // Several tanker fleets share these prefixes — AL GHARRAFA is an LNG
-    // carrier, not a Hapag-Lloyd box boat — and a ship that hasn't sent
-    // its static data yet has no type at all, so allow that through.
-    if (operator && (cargo || v.type == null)) {
-      return {
-        isContainer: true,
-        confidence: cargo ? "certain" : "likely",
-        operator,
-        why: cargo ? `${operator} vessel`
-                   : `name matches ${operator}, awaiting ship type`
-      };
+    // carrier, not a Hapag-Lloyd box boat.
+    const boxOp = operatorFrom(name, cfg.containerOperators);
+    if (boxOp && (cargo || noType)) {
+      return verdict("container", cargo ? "certain" : "likely", boxOp,
+                     cargo ? `${boxOp} vessel`
+                           : `name matches ${boxOp}, awaiting ship type`);
     }
-    if (cargo && hasContainerNameShape(v.name)) {
-      return {
-        isContainer: true, confidence: "likely", operator: null,
-        why: "cargo ship with a container-line name"
-      };
+    if (cargo && endsWithAny(name, cfg.containerNameSuffixes)) {
+      return verdict("container", "likely", null,
+                     "cargo ship with a container-line name");
     }
-    if (cargo && big) {
-      return {
-        isContainer: true, confidence: "possible", operator: null,
-        why: `cargo ship, ${Math.round(v.loaM)} m — a box boat or a car carrier`
-      };
+    if (cargo && loa >= cfg.bigShipLoaM) {
+      return verdict("container", "possible", null,
+                     `cargo ship, ${Math.round(loa)} m — a box boat or a car carrier`);
     }
-    return {
-      isContainer: false, confidence: "no", operator: null,
-      why: typeLabel(v.type)
-    };
+
+    return verdict("other", "no", null, typeLabel(v.type));
   }
 
   /* Is this ship telling us it's bound for Southampton? */
   function boundForSouthampton(destination) {
     if (!destination) return false;
     const d = destination.toUpperCase().replace(/[^A-Z ]/g, " ");
-    return cfg.southamptonAliases.some(alias => {
-      // Match on word boundaries so "SOU" doesn't catch "SOUTH SHIELDS".
-      return new RegExp(`(^| )${alias}( |$)`).test(d);
-    });
+    return cfg.southamptonAliases.some(alias =>
+      new RegExp(`(^| )${alias}( |$)`).test(d));
   }
 
-  return { classify, typeLabel, operatorFromName, isCargoType, boundForSouthampton };
+  return { classify, typeLabel, isCargoType, isPassengerType,
+           boundForSouthampton, CATEGORIES };
 })();

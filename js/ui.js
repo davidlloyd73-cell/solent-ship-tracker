@@ -77,9 +77,15 @@ window.UI = (function () {
   /* --- rendering ---------------------------------------------------- */
 
   function confidenceTag(cls) {
-    if (!cls.isContainer) return "";
-    if (cls.confidence === "certain") return "";
+    if (cls.category === "other" || cls.confidence === "certain") return "";
     return `<span class="tag tag-${cls.confidence}" title="${escapeHtml(cls.why)}">${cls.confidence}</span>`;
+  }
+
+  /* A small word saying what sort of ship it is, since the board now
+     mixes box boats, liners and ferries. */
+  function categoryTag(cls) {
+    if (cls.category === "other") return "";
+    return `<span class="cat cat-${cls.category}">${escapeHtml(cls.label)}</span>`;
   }
 
   function shipRow(v, mode) {
@@ -116,14 +122,14 @@ window.UI = (function () {
     const stale = v.positionAgeSec > cfg.timings.positionAgeWarnMin * 60
       ? `<span class="stale" title="Position is getting old">${ago(v.positionAgeSec)}</span>` : "";
 
-    return `<li class="ship ${vis.visible ? "visible" : ""} ${v.class.isContainer ? "box" : "other"}"
+    return `<li class="ship ${vis.visible ? "visible" : ""} cat-${v.class.category}"
                 data-mmsi="${v.mmsi}" tabindex="0">
       <div class="ship-head">
         <span class="ship-name">${name}</span>
         ${confidenceTag(v.class)}
         ${stale}
       </div>
-      ${operator ? `<div class="ship-op">${operator}</div>` : ""}
+      <div class="ship-op">${categoryTag(v.class)}${operator ? " · " + operator : ""}</div>
       <div class="ship-line">${line2}</div>
       <div class="ship-note">${line3}</div>
     </li>`;
@@ -140,5 +146,5 @@ window.UI = (function () {
   }
 
   return { clock, dayAndClock, duration, ago, escapeHtml,
-           inView, dueIn, leaving, renderList, shipRow };
+           inView, dueIn, leaving, renderList, shipRow, categoryTag };
 })();

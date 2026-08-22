@@ -13,8 +13,8 @@
 <header class="topbar">
   <div class="brand">
     <h1>Solent Ship Tracker</h1>
-    <p class="sub">Container ships in and out of Southampton, seen from
-       <span id="viewpoint-name">Marine Drive</span></p>
+    <p class="sub">Container and cruise ships in and out of Southampton,
+       seen from <span id="viewpoint-name">Marine Drive</span></p>
   </div>
   <div class="status">
     <span id="status-dot" class="status-dot"></span>
@@ -58,13 +58,21 @@
   </div>
 
   <div class="setting">
-    <label class="checkbox">
-      <input id="container-only" type="checkbox" checked>
-      Container ships only
-    </label>
-    <p class="hint">AIS can't tell a container ship from a car carrier, so
-       anything uncertain is tagged <span class="tag tag-possible">possible</span>.
-       Untick to see every large vessel in the bay.</p>
+    <label>Show me</label>
+    <div class="checks">
+      <label class="checkbox"><input id="show-container" type="checkbox" checked>
+        Container ships</label>
+      <label class="checkbox"><input id="show-cruise" type="checkbox" checked>
+        Cruise ships</label>
+      <label class="checkbox"><input id="show-ferry" type="checkbox">
+        Ferries</label>
+      <label class="checkbox"><input id="show-other" type="checkbox">
+        Everything else</label>
+    </div>
+    <p class="hint">AIS can't tell a container ship from a car carrier, or the
+       Queen Mary 2 from the Ryde hovercraft — it only broadcasts "cargo" or
+       "passenger". Names fill the gap where they can; anything still unsure is
+       tagged <span class="tag tag-possible">possible</span>.</p>
   </div>
 </section>
 
@@ -83,7 +91,8 @@
     <section class="board">
       <h2>Due into Southampton <span id="count-due" class="count">0</span></h2>
       <p class="board-note">Times are our own estimate, from where each ship
-         is and how fast it's going, measured up the buoyed channel.</p>
+         is and how fast it's going, measured up the buoyed channel. Cruise
+         ships mostly arrive at dawn and sail again late afternoon.</p>
       <ul id="list-due" class="ship-list"></ul>
     </section>
 

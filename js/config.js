@@ -126,17 +126,26 @@ window.CONFIG = {
 
   /* --- Which ships we care about --------------------------------- */
   fleet: {
-    // AIS ship types 70-79 are "cargo". That covers container ships,
-    // bulkers and car carriers alike — AIS can't tell them apart — so
-    // we lean on operator names and sheer size as well.
+    // AIS ship types come in bands. 70-79 is "cargo" — container ships,
+    // bulkers and car carriers all broadcast the same thing. 60-69 is
+    // "passenger", which lumps the Queen Mary 2 in with the Ryde
+    // hovercraft. So the type gets us to the right band and the name
+    // does the rest.
     cargoTypeRange: [70, 79],
+    passengerTypeRange: [60, 69],
 
     // A cargo ship this long calling at Southampton is, in practice,
     // a container ship or a car carrier.
     bigShipLoaM: 200,
 
-    // Name prefixes that give the operator away. Matched case-
-    // insensitively against the start of the AIS ship name.
+    // A passenger ship this long is a cruise ship rather than a ferry —
+    // with the exception of the Brittany Ferries boats, which are named
+    // below because they're big enough to fool this.
+    cruiseLoaM: 200,
+
+    // Container lines, matched case-insensitively against the start of
+    // the AIS name. A match only counts if the ship also says it's cargo,
+    // since several of these prefixes are shared with tanker fleets.
     containerOperators: [
       { match: "MSC ",      operator: "MSC" },
       { match: "MAERSK",    operator: "Maersk" },
@@ -160,9 +169,61 @@ window.CONFIG = {
       { match: "VEGA ",     operator: "Vega" }
     ],
 
-    // Ship names ending in these usually belong to Hapag-Lloyd's
-    // "…EXPRESS" series and similar container naming conventions.
     containerNameSuffixes: [" EXPRESS", " TRADER", " BRIDGE"],
+
+    // Cruise lines, by name prefix. Same rule: the ship has to be
+    // broadcasting as a passenger vessel for this to be certain, which
+    // is what keeps MSC's cruise ships apart from MSC's box boats.
+    cruiseOperators: [
+      { match: "AIDA",       operator: "AIDA Cruises" },
+      { match: "CARNIVAL ",  operator: "Carnival" },
+      { match: "CELEBRITY ", operator: "Celebrity Cruises" },
+      { match: "COSTA ",     operator: "Costa Cruises" },
+      { match: "DISNEY ",    operator: "Disney Cruise Line" },
+      { match: "MEIN SCHIFF", operator: "TUI Cruises" },
+      { match: "MSC ",       operator: "MSC Cruises" },
+      { match: "NORWEGIAN ", operator: "Norwegian Cruise Line" },
+      { match: "OCEANIA ",   operator: "Oceania Cruises" },
+      { match: "QUEEN ",     operator: "Cunard" },
+      { match: "REGENT ",    operator: "Regent Seven Seas" },
+      { match: "SEABOURN",   operator: "Seabourn" },
+      { match: "SILVER ",    operator: "Silversea" },
+      { match: "VIKING ",    operator: "Viking Ocean Cruises" },
+      { match: "SAGA ",      operator: "Saga Cruises" }
+    ],
+
+    // Royal Caribbean names every ship "… OF THE SEAS"; Princess uses
+    // "… PRINCESS".
+    cruiseNameSuffixes: [" OF THE SEAS", " PRINCESS"],
+
+    // Southampton's home fleet, whose names give nothing away. Matched
+    // as whole names, not prefixes — "AMBITION" is an Ambassador cruise
+    // ship, but "MSC AMBITION" would be a container ship.
+    cruiseShipNames: [
+      // P&O Cruises
+      "AURORA", "ARCADIA", "AZURA", "BRITANNIA", "IONA", "ARVIA",
+      "VENTURA", "OCEANA",
+      // Fred. Olsen
+      "BOLETTE", "BOREALIS", "BALMORAL", "BRAEMAR",
+      // Ambassador
+      "AMBIENCE", "AMBITION",
+      // Saga
+      "SPIRIT OF DISCOVERY", "SPIRIT OF ADVENTURE"
+    ],
+
+    // Ferries are passenger ships too, but they're the wallpaper here
+    // rather than the event — they cross the Solent all day. Checked
+    // before the cruise rules so the big cross-Channel boats don't get
+    // promoted to cruise ships on size alone.
+    ferryNamePrefixes: ["RED ", "WIGHT", "ST ", "HOVERTRAVEL", "ISLAND "],
+    ferryShipNames: [
+      // Wightlink and Red Funnel
+      "VICTORIA OF WIGHT", "ST CLARE", "ST FAITH", "ST CECILIA", "ST HELEN",
+      "RED FALCON", "RED OSPREY", "RED EAGLE", "ISLAND FLYER",
+      // Brittany Ferries and friends — big enough to look like cruise ships
+      "PONT AVEN", "PONT-AVEN", "BRETAGNE", "GALICIA", "SALAMANCA",
+      "SANTONA", "NORMANDIE", "BARFLEUR", "MONT ST MICHEL", "CONDOR LIBERATION"
+    ],
 
     // Destination strings that mean Southampton. AIS destinations are
     // typed in by hand on the bridge, so they're gloriously untidy.
