@@ -20,7 +20,8 @@ window.Ais = (function () {
   const listeners = { status: [], message: [] };
 
   const stats = { positions: 0, statics: 0, other: 0, connectedAt: null,
-                  lastMessageAt: null, reconnects: 0 };
+                  lastMessageAt: null, reconnects: 0,
+                  lastCloseCode: null, lastCloseReason: "", lastError: "" };
 
   /* --- key handling ---------------------------------------------- */
   function getKey() {
@@ -81,7 +82,8 @@ window.Ais = (function () {
 
       // aisstream reports its own problems as a plain {error: "..."}.
       if (msg.error) {
-        status("error", String(msg.error));
+        stats.lastError = String(msg.error);
+        status("error", stats.lastError);
         return;
       }
       handle(msg);
@@ -89,6 +91,8 @@ window.Ais = (function () {
 
     socket.addEventListener("close", ev => {
       socket = null;
+      stats.lastCloseCode = ev.code;
+      stats.lastCloseReason = ev.reason || "";
       if (!wantConnection) { status("stopped", "Feed stopped."); return; }
       // 1006 with nothing received almost always means a bad key.
       const hint = stats.lastMessageAt
@@ -158,6 +162,98 @@ window.Ais = (function () {
     return isNaN(t) ? null : t;
   }
 
-  return { connect, disconnect, on, getKey, setKey, clearKey, stats, parseTime,
+  /* Open a throwaway connection and narrate exactly what happens, so a
+     silent feed can be diagnosed from the page instead of a developer
+     console. `report` is called with a line of plain English at each step. */
+  function diagnose(report) {
+    const key = getKey();
+    const started = Date.now();
+    const since = () => ((Date.now() - started) / 1000).toFixed(1) + "s";
+
+    if (!key) { report("No API key saved. Paste one above and press Go live."); return; }
+    report(`Key found: ${key.length} characters, starting "${key.slice(0, 4)}…".`);
+    if (/\s/.test(key)) {
+      report("WARNING: the key contains a space or line break. That alone " +
+             "will stop it working — delete it and paste again.");
+    }
+
+    let test, settled = false, got = 0;
+    report(`Opening ${cfg.ais.endpoint} …`);
+    try {
+      test = new WebSocket(cfg.ais.endpoint);
+    } catch (e) {
+      report(`Could not open a connection at all: ${e.message}`);
+      return;
+    }
+
+    const finish = verdict => {
+      if (settled) return;
+      settled = true;
+      report(verdict);
+      try { test.close(); } catch (e) {}
+    };
+
+    const timer = setTimeout(() => {
+      finish(got
+        ? `Done. ${got} messages in 20s — the feed is working.`
+        : "VERDICT: connected, but aisstream sent nothing for 20 seconds. " +
+          "That usually means the key isn't valid yet (new keys can take a " +
+          "few minutes) or it's being used by another tab or device at the " +
+          "same time — aisstream allows one connection per key.");
+    }, 20000);
+
+    test.addEventListener("open", () => {
+      report(`Connected after ${since()}. Sending the subscription…`);
+      const [sw, ne] = cfg.boundingBox;
+      const sub = { APIKey: key, BoundingBoxes: [[sw, ne]],
+                    FilterMessageTypes: cfg.ais.messageTypes };
+      report("Subscription: " +
+             JSON.stringify({ ...sub, APIKey: "«your key»" }));
+      try { test.send(JSON.stringify(sub)); }
+      catch (e) { finish("Failed to send the subscription: " + e.message); }
+    });
+
+    test.addEventListener("message", ev => {
+      let msg = null;
+      try { msg = JSON.parse(ev.data); } catch (e) {}
+      if (msg && msg.error) {
+        clearTimeout(timer);
+        finish(`aisstream replied with an error: "${msg.error}" — that is the ` +
+               `answer. It almost always means the key is wrong or not active.`);
+        return;
+      }
+      got++;
+      if (got === 1) {
+        const type = msg && msg.MessageType;
+        const name = msg && msg.MetaData &&
+                     (msg.MetaData.ShipName || msg.MetaData.MMSI);
+        report(`First message after ${since()}: ${type || "unrecognised"}` +
+               (name ? ` from ${String(name).trim()}` : ""));
+      }
+      if (got === 25) {
+        clearTimeout(timer);
+        finish(`25 messages in ${since()} — the feed is working normally. ` +
+               `If the board still looks empty, the problem is downstream of ` +
+               `the connection and I can chase it from here.`);
+      }
+    });
+
+    test.addEventListener("close", ev => {
+      clearTimeout(timer);
+      if (got) { finish(`Closed after ${since()} having received ${got} messages.`); return; }
+      const why = ev.code === 1006
+        ? "The connection was cut without a reason. On this service that " +
+          "nearly always means the key was rejected — or something on your " +
+          "network is blocking the connection."
+        : `Close code ${ev.code}${ev.reason ? ` — "${ev.reason}"` : ""}.`;
+      finish(`VERDICT: closed after ${since()} with no data. ${why}`);
+    });
+
+    test.addEventListener("error", () => {
+      report("The browser reported a connection error (it never says why).");
+    });
+  }
+
+  return { connect, disconnect, on, getKey, setKey, clearKey, stats, parseTime, diagnose,
            get isLive() { return !!socket && socket.readyState === WebSocket.OPEN; } };
 })();
