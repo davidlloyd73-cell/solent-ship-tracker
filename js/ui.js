@@ -77,7 +77,9 @@ window.UI = (function () {
   /* --- rendering ---------------------------------------------------- */
 
   function confidenceTag(cls) {
-    if (cls.category === "other" || cls.confidence === "certain") return "";
+    // "unknown" already says so in the category label; no need to say it twice.
+    if (cls.category === "other" || cls.category === "unknown" ||
+        cls.confidence === "certain") return "";
     return `<span class="tag tag-${cls.confidence}" title="${escapeHtml(cls.why)}">${cls.confidence}</span>`;
   }
 

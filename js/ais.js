@@ -19,7 +19,8 @@ window.Ais = (function () {
   let wantConnection = false;
   const listeners = { status: [], message: [] };
 
-  const stats = { positions: 0, statics: 0, other: 0, connectedAt: null, lastMessageAt: null };
+  const stats = { positions: 0, statics: 0, other: 0, connectedAt: null,
+                  lastMessageAt: null, reconnects: 0 };
 
   /* --- key handling ---------------------------------------------- */
   function getKey() {
@@ -93,6 +94,7 @@ window.Ais = (function () {
       const hint = stats.lastMessageAt
         ? "Connection dropped — reconnecting…"
         : "Connection closed before any data arrived. Check the API key.";
+      stats.reconnects++;
       status("reconnecting", hint);
       scheduleReconnect();
     });
