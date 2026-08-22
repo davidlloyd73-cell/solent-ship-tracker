@@ -49,10 +49,17 @@ window.Classify = (function () {
     const cargo = isCargoType(v.type);
     const big = v.loaM >= cfg.bigShipLoaM;
 
-    if (operator) {
+    // A recognised name only settles it if the ship also says it's cargo.
+    // Several tanker fleets share these prefixes — AL GHARRAFA is an LNG
+    // carrier, not a Hapag-Lloyd box boat — and a ship that hasn't sent
+    // its static data yet has no type at all, so allow that through.
+    if (operator && (cargo || v.type == null)) {
       return {
-        isContainer: true, confidence: "certain", operator,
-        why: `${operator} vessel`
+        isContainer: true,
+        confidence: cargo ? "certain" : "likely",
+        operator,
+        why: cargo ? `${operator} vessel`
+                   : `name matches ${operator}, awaiting ship type`
       };
     }
     if (cargo && hasContainerNameShape(v.name)) {
