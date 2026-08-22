@@ -24,7 +24,13 @@ window.Demo = (function () {
     { mmsi: 999000004, name: "CMA CGM THAMES", type: 70, loa: 300, beam: 48,
       dest: "DEHAM", sog: 0.1, offsetNm: -0.2, draught: 12.0, alongside: true },
     { mmsi: 999000005, name: "GRANDE PORTO",   type: 70, loa: 214, beam: 32,
-      dest: "BEANR", sog: 14.0, offsetNm: -12, draught: 9.4, outbound: true }
+      dest: "BEANR", sog: 14.0, offsetNm: -12, draught: 9.4, outbound: true },
+    { mmsi: 999000006, name: "QUEEN VICTORIA", type: 60, loa: 294, beam: 32,
+      dest: "GBSOU", sog: 18.0, offsetNm: 26, draught: 8.0 },
+    { mmsi: 999000007, name: "IONA",           type: 60, loa: 344, beam: 42,
+      dest: "ESVGO", sog: 16.0, offsetNm: -20, draught: 8.6, outbound: true },
+    { mmsi: 999000008, name: "ST FAITH",       type: 60, loa: 77,  beam: 17,
+      dest: "RYDE", sog: 11.0, offsetNm: 11, draught: 2.5 }
   ];
 
   /* Walk back down the approach chain from Southampton by `nm`, to get

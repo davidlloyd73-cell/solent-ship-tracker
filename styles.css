@@ -14,6 +14,8 @@
   --sea: #f0b429;
   --visible: #4ade80;
   --box: #5b8def;
+  --cruise: #e879a8;
+  --ferry: #4fd1c5;
   --warn: #f87171;
   --radius: 10px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -102,6 +104,8 @@ button:hover { filter: brightness(1.1); }
 .setting input[type="number"] { width: 90px; }
 .hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-faint); }
 .checkbox { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.checks .checkbox { font-weight: 500; font-size: 13px; }
 
 /* --- layout --------------------------------------------------------- */
 
@@ -150,12 +154,18 @@ button:hover { filter: brightness(1.1); }
 }
 .ship:hover, .ship:focus { border-color: var(--line); border-left-color: var(--box); outline: none; }
 .ship.selected { border-color: var(--box); }
-.ship.visible { border-left-color: var(--visible); }
-.ship.box.visible { border-left-color: var(--visible); }
+.ship.cat-container { border-left-color: var(--box); }
+.ship.cat-cruise    { border-left-color: var(--cruise); }
+.ship.cat-ferry     { border-left-color: var(--ferry); }
+.ship.visible       { border-left-color: var(--visible); }
 
 .ship-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .ship-name { font-weight: 650; font-size: 14px; }
 .ship-op { font-size: 12px; color: var(--ink-faint); margin-top: 1px; }
+.cat { font-weight: 600; }
+.cat-container { color: var(--box); }
+.cat-cruise    { color: var(--cruise); }
+.cat-ferry     { color: var(--ferry); }
 .ship-line { margin-top: 4px; font-size: 13px; color: var(--ink-dim); }
 .ship-line .big { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 .ship-line .sep { color: var(--ink-faint); margin: 0 2px; }
@@ -173,11 +183,17 @@ button:hover { filter: brightness(1.1); }
 
 .ship-icon svg { display: block; overflow: visible; transition: transform 0.4s linear; }
 .ship-icon path { stroke: #0d1520; stroke-width: 1.2; }
-.ship-icon.is-box path    { fill: var(--box); }
-.ship-icon.is-other path  { fill: var(--ink-faint); }
-.ship-icon.is-visible path { fill: var(--visible); }
-.ship-icon.status-alongside path { fill: #a78bfa; }
-.ship-icon.is-stale { opacity: 0.45; }
+.ship-icon.cat-container path { fill: var(--box); }
+.ship-icon.cat-cruise path    { fill: var(--cruise); }
+.ship-icon.cat-ferry path     { fill: var(--ferry); }
+.ship-icon.cat-other path     { fill: var(--ink-faint); }
+
+/* In view from the house: a green halo, not a green repaint. A thick stroke
+   ate the fill at this size and made every ship look the same colour. */
+.ship-icon.is-visible path { stroke: var(--visible); stroke-width: 1.2; }
+.ship-icon.is-visible svg { filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.9)); }
+.ship-icon.is-hidden { opacity: 0.5; }
+.ship-icon.is-stale { opacity: 0.3; }
 
 .home-dot {
   width: 14px; height: 14px; border-radius: 50%;

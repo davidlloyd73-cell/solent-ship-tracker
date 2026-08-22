@@ -7,7 +7,10 @@
   const cfg = window.CONFIG;
 
   const el = id => document.getElementById(id);
-  let containerOnly = true;
+  // Which categories are on the board. Ferries and everything else are
+  // off by default — they'd bury the ships you're actually waiting for.
+  const show = { container: true, cruise: true, ferry: false, other: false };
+  const CATS = ["container", "cruise", "ferry", "other"];
   let refreshTimer = null;
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -66,9 +69,11 @@
       refresh();
     });
 
-    el("container-only").addEventListener("change", e => {
-      containerOnly = e.target.checked;
-      refresh();
+    CATS.forEach(cat => {
+      el("show-" + cat).addEventListener("change", e => {
+        show[cat] = e.target.checked;
+        refresh();
+      });
     });
 
     el("settings-toggle").addEventListener("click", () => {
@@ -80,8 +85,7 @@
     document.querySelectorAll(".ship-list").forEach(list => {
       list.addEventListener("click", e => {
         if (e.target.dataset.action === "show-all") {
-          containerOnly = false;
-          el("container-only").checked = false;
+          CATS.forEach(cat => { show[cat] = true; el("show-" + cat).checked = true; });
           refresh();
           return;
         }
@@ -127,8 +131,9 @@
   function refresh() {
     window.Fleet.prune();
     const all = window.Fleet.snapshot();
-    const boxes = all.filter(v => v.class.isContainer);
-    const vessels = containerOnly ? boxes : all;
+    const counts = { container: 0, cruise: 0, ferry: 0, other: 0 };
+    all.forEach(v => { counts[v.class.category]++; });
+    const vessels = all.filter(v => show[v.class.category]);
 
     window.ShipMap.render(vessels);
 
@@ -136,7 +141,7 @@
     const due = window.UI.dueIn(vessels);
     const out = window.UI.leaving(vessels);
 
-    const empty = emptyStateFactory(all.length, boxes.length);
+    const empty = emptyStateFactory(all.length, vessels.length);
 
     window.UI.renderList(el("list-inview"), seen, "inView",
       empty("Nothing in sight from here just now."));
@@ -149,21 +154,22 @@
     el("count-due").textContent = due.length;
     el("count-leaving").textContent = out.length;
     el("tracking-count").textContent = all.length;
-    updateFeedInfo(all.length, boxes.length);
+    updateFeedInfo(all.length, counts);
   }
 
   /* An empty list is ambiguous: is the feed dead, or is the Solent just
      quiet, or has the container filter hidden everything? Say which. */
-  function emptyStateFactory(total, boxCount) {
+  function emptyStateFactory(total, shownCount) {
     const receiving = window.Demo.running || window.Ais.stats.positions > 0;
+    const hidden = total - shownCount;
     return function (quietText) {
       if (!receiving) {
         return "Waiting for the first AIS report. If this doesn't clear " +
                "within a minute or two, check the API key in Settings.";
       }
-      if (containerOnly && boxCount === 0 && total > 0) {
-        return `No container ships in range right now. ` +
-               `${total} other vessel${total === 1 ? " is" : "s are"} being tracked — ` +
+      if (shownCount === 0 && hidden > 0) {
+        return `Nothing of the sort you've asked for is in range right now. ` +
+               `${hidden} other vessel${hidden === 1 ? " is" : "s are"} being tracked — ` +
                `<button type="button" class="link" data-action="show-all">show everything</button>.`;
       }
       return window.UI.escapeHtml(quietText);
@@ -172,13 +178,13 @@
 
   /* The readout beside the status light, so a quiet page can be told
      apart from a broken one at a glance. */
-  function updateFeedInfo(total, boxCount) {
+  function updateFeedInfo(total, counts) {
     const info = el("feed-info");
-    if (window.Demo.running) { info.textContent = ""; return; }
-    if (!window.Ais.getKey()) { info.textContent = ""; return; }
+    if (window.Demo.running || !window.Ais.getKey()) { info.textContent = ""; return; }
     const msgs = window.Ais.stats.positions + window.Ais.stats.statics;
     if (!msgs) { info.textContent = ""; return; }
     info.textContent = `${total} vessel${total === 1 ? "" : "s"} · ` +
-                       `${boxCount} container · ${msgs.toLocaleString()} reports`;
+                       `${counts.container} container · ${counts.cruise} cruise · ` +
+                       `${msgs.toLocaleString()} reports`;
   }
 })();

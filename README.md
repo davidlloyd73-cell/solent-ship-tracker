@@ -1,6 +1,7 @@
 # Solent Ship Tracker
 
-A live map of the container ships going in and out of Southampton, worked out
+A live map of the container ships and cruise liners going in and out of
+Southampton, worked out
 from the point of view of **Marine Drive, West Wittering** — so it tells you
 not just where a ship is, but whether you could actually see it from the
 window, and which way to look.
@@ -22,8 +23,8 @@ is our own estimate, worked out from where the ship is now and how fast it's
 going, measured along the buoyed channel round the Nab rather than in a
 straight line over the Island.
 
-**Alongside & outbound** — what's on the berth at the container terminal, and
-what's already on its way back out.
+**Alongside & outbound** — what's on the berth at Southampton, and what's
+already on its way back out.
 
 The map shades the patch of sea you can actually see, which is smaller than
 you'd think — the Island blocks a wide sector to the south-west.
@@ -86,7 +87,7 @@ close ships.
 
 Everything else lives in `js/config.js` too, commented: the patch of sea we
 listen to, the coastline used to work out what's hidden behind what, and the
-list of container lines we recognise by name.
+lists of container lines, cruise lines and local ferries we recognise by name.
 
 ---
 
@@ -106,10 +107,19 @@ stale or blank. That's why the app works out its own ETA from the ship's
 position and speed and shows that instead — but the destination field is still
 what tells us a ship is coming at all.
 
-**AIS can't tell a container ship from a car carrier.** Both broadcast as
-"cargo". Where the name gives the operator away (MSC, Maersk, ONE, CMA CGM and
-the rest) we're certain; otherwise a large cargo ship is tagged
-`likely` or `possible`. Untick "container ships only" to see everything.
+**AIS can't tell you what sort of ship it is.** Cargo ships all broadcast the
+same 70-79 type band whether they're stacked with boxes, full of grain or
+carrying cars; passenger ships all broadcast 60-69, which lumps the Queen Mary
+2 in with the Ryde hovercraft. So the type gets us to the right band and the
+name does the rest — MSC, Maersk and ONE for the box boats; Cunard, P&O,
+Princess and "… of the Seas" for the liners; Wightlink, Red Funnel and
+Brittany Ferries for the boats that cross all day.
+
+The ship's own type is what keeps these apart: `MSC AMBITION` is a container
+ship and `MSC VIRTUOSA` is a cruise ship, and only the broadcast type
+distinguishes them. Where the name settles nothing, a ship is tagged `likely`
+or `possible` rather than guessed at. Ferries and everything else are hidden
+by default — tick them in Settings when you want the full picture.
 
 **Visibility is geometry, not weather.** It assumes a clear day. It accounts
 for the earth's curve, the usual bending of light through the atmosphere, the
@@ -129,7 +139,7 @@ Island and Hayling are in the way. It has no idea whether it's foggy.
 | `js/config.js` | Everything you might want to change |
 | `js/geo.js` | Distances, bearings, horizon maths |
 | `js/visibility.js` | Whether a ship can be seen from the house |
-| `js/classify.js` | Which ships are container ships |
+| `js/classify.js` | Container ship, cruise ship, ferry or something else |
 | `js/fleet.js` | What we currently believe about every ship, and ETAs |
 | `js/ais.js` | The live feed from aisstream.io |
 | `js/demo.js` | Invented ships, for before you have a key |

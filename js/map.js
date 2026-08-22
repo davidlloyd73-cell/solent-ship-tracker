@@ -84,11 +84,12 @@ window.ShipMap = (function () {
     const cls = [
       "ship-icon",
       v.visibility.visible ? "is-visible" : "is-hidden",
-      v.class.isContainer ? "is-box" : "is-other",
+      "cat-" + v.class.category,
       "status-" + v.status
     ].join(" ");
     const stale = v.positionAgeSec > cfg.timings.positionAgeWarnMin * 60 ? " is-stale" : "";
-    const size = v.class.isContainer ? 26 : 18;
+    const size = v.class.category === "cruise" ? 28
+               : v.class.category === "container" ? 26 : 18;
     return L.divIcon({
       className: cls + stale,
       html: `<svg viewBox="0 0 24 24" width="${size}" height="${size}"
@@ -104,8 +105,9 @@ window.ShipMap = (function () {
     const vis = v.visibility;
     const rows = [];
     if (v.class.operator) rows.push(["Operator", v.class.operator]);
-    rows.push(["Type", window.Classify.typeLabel(v.type) +
-      (v.class.isContainer ? ` — container ship (${v.class.confidence})` : "")]);
+    rows.push(["What it is", v.class.category === "other"
+      ? window.Classify.typeLabel(v.type)
+      : `${v.class.label} (${v.class.confidence}) — ${v.class.why}`]);
     if (v.loaM) rows.push(["Size", `${Math.round(v.loaM)} m × ${Math.round(v.beamM || 0)} m`]);
     if (v.destination) rows.push(["Reporting for", v.destination]);
     if (v.sogKn != null) rows.push(["Speed", `${v.sogKn.toFixed(1)} kn`]);
