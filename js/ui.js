@@ -129,9 +129,11 @@ window.UI = (function () {
     </li>`;
   }
 
-  function renderList(el, vessels, mode, emptyText) {
+  /* `empty` is trusted markup built by app.js, so an empty list can offer
+     a way out of the filter that emptied it. */
+  function renderList(el, vessels, mode, empty) {
     if (!vessels.length) {
-      el.innerHTML = `<li class="empty">${escapeHtml(emptyText)}</li>`;
+      el.innerHTML = `<li class="empty">${empty}</li>`;
       return;
     }
     el.innerHTML = vessels.map(v => shipRow(v, mode)).join("");

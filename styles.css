@@ -56,8 +56,20 @@ a { color: var(--box); }
 .status-dot.state-connecting,
 .status-dot.state-reconnecting { background: var(--sea); animation: pulse 1.2s infinite; }
 .status-dot.state-error { background: var(--warn); }
+.status-dot.state-waiting { background: var(--sea); animation: pulse 1.2s infinite; }
 .status-dot.state-no-key { background: var(--ink-faint); }
 @keyframes pulse { 50% { opacity: 0.25; } }
+
+.feed-info {
+  font-variant-numeric: tabular-nums; color: var(--ink-faint);
+  font-size: 12px; padding-left: 2px;
+}
+
+/* A button that reads as a link, for the escape hatch in empty lists. */
+button.link {
+  background: none; border: 0; padding: 0; color: var(--box);
+  font: inherit; font-size: inherit; text-decoration: underline; cursor: pointer;
+}
 
 button {
   font: inherit; font-size: 13px; cursor: pointer;
@@ -127,8 +139,9 @@ button:hover { filter: brightness(1.1); }
 .ship-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ship-list .empty {
   color: var(--ink-faint); font-size: 13px; font-style: italic;
-  padding: 10px 0;
+  padding: 10px 0; line-height: 1.5;
 }
+.ship-list .empty button.link { font-style: normal; }
 
 .ship {
   background: var(--panel-2); border: 1px solid transparent;

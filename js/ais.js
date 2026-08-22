@@ -65,11 +65,16 @@ window.Ais = (function () {
         BoundingBoxes: [[sw, ne]],           // [[lat, lon] SW, [lat, lon] NE]
         FilterMessageTypes: cfg.ais.messageTypes
       }));
-      status("live", "Listening to the Solent.");
+      // Deliberately not "live" yet: the socket being open proves only that
+      // aisstream accepted the connection, not that it accepted the key or
+      // the subscription. The first message is what proves that.
+      status("waiting", "Connected — waiting for the first AIS report…");
     });
 
     socket.addEventListener("message", ev => {
+      const first = !stats.lastMessageAt;
       stats.lastMessageAt = Date.now();
+      if (first) status("live", "Listening to the Solent.");
       let msg;
       try { msg = JSON.parse(ev.data); } catch (e) { return; }
 

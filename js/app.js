@@ -79,6 +79,12 @@
 
     document.querySelectorAll(".ship-list").forEach(list => {
       list.addEventListener("click", e => {
+        if (e.target.dataset.action === "show-all") {
+          containerOnly = false;
+          el("container-only").checked = false;
+          refresh();
+          return;
+        }
         const li = e.target.closest(".ship");
         if (li) window.ShipMap.focus(Number(li.dataset.mmsi));
       });
@@ -120,8 +126,9 @@
 
   function refresh() {
     window.Fleet.prune();
-    let vessels = window.Fleet.snapshot();
-    if (containerOnly) vessels = vessels.filter(v => v.class.isContainer);
+    const all = window.Fleet.snapshot();
+    const boxes = all.filter(v => v.class.isContainer);
+    const vessels = containerOnly ? boxes : all;
 
     window.ShipMap.render(vessels);
 
@@ -129,16 +136,49 @@
     const due = window.UI.dueIn(vessels);
     const out = window.UI.leaving(vessels);
 
+    const empty = emptyStateFactory(all.length, boxes.length);
+
     window.UI.renderList(el("list-inview"), seen, "inView",
-      "Nothing in sight — the Solent's empty from here just now.");
+      empty("Nothing in sight from here just now."));
     window.UI.renderList(el("list-due"), due, "due",
-      "No ships currently reporting for Southampton.");
+      empty("Nothing currently reporting for Southampton."));
     window.UI.renderList(el("list-leaving"), out, "leaving",
-      "Nothing alongside or on its way out.");
+      empty("Nothing alongside or on its way out."));
 
     el("count-inview").textContent = seen.length;
     el("count-due").textContent = due.length;
     el("count-leaving").textContent = out.length;
-    el("tracking-count").textContent = window.Fleet.size;
+    el("tracking-count").textContent = all.length;
+    updateFeedInfo(all.length, boxes.length);
+  }
+
+  /* An empty list is ambiguous: is the feed dead, or is the Solent just
+     quiet, or has the container filter hidden everything? Say which. */
+  function emptyStateFactory(total, boxCount) {
+    const receiving = window.Demo.running || window.Ais.stats.positions > 0;
+    return function (quietText) {
+      if (!receiving) {
+        return "Waiting for the first AIS report. If this doesn't clear " +
+               "within a minute or two, check the API key in Settings.";
+      }
+      if (containerOnly && boxCount === 0 && total > 0) {
+        return `No container ships in range right now. ` +
+               `${total} other vessel${total === 1 ? " is" : "s are"} being tracked — ` +
+               `<button type="button" class="link" data-action="show-all">show everything</button>.`;
+      }
+      return window.UI.escapeHtml(quietText);
+    };
+  }
+
+  /* The readout beside the status light, so a quiet page can be told
+     apart from a broken one at a glance. */
+  function updateFeedInfo(total, boxCount) {
+    const info = el("feed-info");
+    if (window.Demo.running) { info.textContent = ""; return; }
+    if (!window.Ais.getKey()) { info.textContent = ""; return; }
+    const msgs = window.Ais.stats.positions + window.Ais.stats.statics;
+    if (!msgs) { info.textContent = ""; return; }
+    info.textContent = `${total} vessel${total === 1 ? "" : "s"} · ` +
+                       `${boxCount} container · ${msgs.toLocaleString()} reports`;
   }
 })();
