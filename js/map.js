@@ -81,9 +81,10 @@ window.ShipMap = (function () {
   /* An arrow pointing the way the ship is going, sized by importance. */
   function shipIcon(v) {
     const course = v.cogDeg != null ? v.cogDeg : (v.headingDeg != null ? v.headingDeg : 0);
+    const current = window.UI.positionIsCurrent(v);
     const cls = [
       "ship-icon",
-      v.visibility.visible ? "is-visible" : "is-hidden",
+      v.visibility.visible && current ? "is-visible" : "is-hidden",
       "cat-" + v.class.category,
       "status-" + v.status
     ].join(" ");
@@ -112,7 +113,11 @@ window.ShipMap = (function () {
     if (v.destination) rows.push(["Reporting for", v.destination]);
     if (v.sogKn != null) rows.push(["Speed", `${v.sogKn.toFixed(1)} kn`]);
     rows.push(["From the house", `${vis.distNm.toFixed(1)} nm, bearing ${Math.round(vis.bearing)}° (${vis.compass})`]);
-    rows.push(["In view", vis.visible ? `Yes — ${vis.reason}` : `No — ${vis.reason}`]);
+    rows.push(["Last report", v.positionAgeSec == null ? "—"
+      : window.UI.ago(v.positionAgeSec)]);
+    rows.push(["In view", !window.UI.positionIsCurrent(v)
+      ? "Can't say — the position is too old to trust"
+      : vis.visible ? `Yes — ${vis.reason}` : `No — ${vis.reason}`]);
     if (v.eta) rows.push(["Southampton ETA", window.UI.clock(v.eta.at) + ` (${window.UI.duration(v.eta.hours * 60)})`]);
     if (v.inViewEta) rows.push(["Comes into view", window.UI.clock(v.inViewEta.at) + ` (${window.UI.duration(v.inViewEta.minutes)})`]);
 

@@ -171,7 +171,8 @@
           window.UI.escapeHtml(v.name || "MMSI " + v.mmsi)}</span> — ` +
           `${window.UI.escapeHtml(v.class.label)}, ` +
           `${vis.distNm.toFixed(1)} nm at ${Math.round(vis.bearing)}° ${vis.compass}` +
-          `${vis.visible ? ", in view" : ""}</li>`;
+          `${vis.visible && window.UI.positionIsCurrent(v) ? ", in view" : ""}` +
+          `${v.positionAgeSec > 60 ? ` — last heard ${window.UI.ago(v.positionAgeSec)}` : ""}</li>`;
       }).join("") + "</ul>");
     }
 

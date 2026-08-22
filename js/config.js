@@ -232,10 +232,16 @@ window.CONFIG = {
 
   /* --- Housekeeping ---------------------------------------------- */
   timings: {
-    // Drop a ship from the board if we've heard nothing for this long.
-    staleAfterMin: 45,
-    // Fade its marker once its position is older than this.
+    // Forget a ship entirely only after this long. Generous on purpose:
+    // a ship going quiet is information, and deleting it silently is how
+    // a board ends up looking empty for no visible reason.
+    staleAfterMin: 180,
+    // Fade its marker and show the age once the position is older than this.
     positionAgeWarnMin: 6,
+    // Past this, we stop claiming to know where it is. A ship doing 12 knots
+    // is six miles from an old fix after half an hour, so saying "in view at
+    // 217°" off the back of one would be a fiction.
+    assertPositionWithinMin: 12,
     // Redraw the lists this often (positions redraw as they arrive).
     uiRefreshMs: 5000,
     // WebSocket reconnect backoff, in milliseconds.
