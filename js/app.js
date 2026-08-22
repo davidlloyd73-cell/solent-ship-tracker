@@ -80,6 +80,14 @@
       });
     });
 
+    el("run-test").addEventListener("click", runConnectionTest);
+    el("run-test-top").addEventListener("click", () => {
+      el("settings").hidden = false;
+      el("settings-toggle").setAttribute("aria-expanded", "true");
+      runConnectionTest();
+      el("test-output").scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+
     el("settings-toggle").addEventListener("click", () => {
       const p = el("settings");
       p.hidden = !p.hidden;
@@ -130,6 +138,24 @@
     }
   }
 
+  function runConnectionTest() {
+    const out = el("test-output");
+    out.hidden = false;
+    out.textContent = "";
+    const stamp = () => new Date().toLocaleTimeString("en-GB");
+    window.Ais.diagnose(line => {
+      out.textContent += `[${stamp()}] ${line}\n\n`;
+      out.scrollTop = out.scrollHeight;
+    });
+  }
+
+  /* A dead feed must not be able to hide inside a collapsed panel. */
+  function updateDeadBanner() {
+    const live = window.Demo.running || !window.Ais.getKey() ||
+                 window.Ais.stats.positions > 0;
+    el("dead-banner").hidden = live;
+  }
+
   /* Everything needed to answer "I can see a ship, why isn't it listed?" —
      deliberately ignoring the category filters. */
   function updateDiagnostics(all, counts) {
@@ -146,6 +172,13 @@
       lines.push(row("Reports received", msgs ? msgs.toLocaleString() : "none yet"));
       lines.push(row("Last report", st.lastMessageAt
         ? window.UI.ago((Date.now() - st.lastMessageAt) / 1000) : "—"));
+      if (st.lastError) {
+        lines.push(row("aisstream said", window.UI.escapeHtml(st.lastError)));
+      }
+      if (st.lastCloseCode && !st.lastMessageAt) {
+        lines.push(row("Last close code", st.lastCloseCode +
+          (st.lastCloseReason ? ` — ${window.UI.escapeHtml(st.lastCloseReason)}` : "")));
+      }
       if (st.reconnects) {
         lines.push(row("Reconnects", `${st.reconnects} — if this keeps climbing, ` +
           `the same key may be open in another tab or on another device`));
@@ -214,6 +247,7 @@
     el("tracking-count").textContent = all.length;
     updateFeedInfo(all.length, counts);
     updateDiagnostics(all, counts);
+    updateDeadBanner();
   }
 
   /* An empty list is ambiguous: is the feed dead, or is the Solent just

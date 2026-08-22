@@ -25,6 +25,13 @@
   </div>
 </header>
 
+<div id="dead-banner" class="banner banner-bad" hidden>
+  <strong>No AIS data is arriving.</strong> The connection is open but nothing
+  is coming through it.
+  <button id="run-test-top" class="link">Test the connection</button>
+  and send me what it says.
+</div>
+
 <div id="demo-banner" class="banner" hidden>
   <strong>Demonstration ships.</strong> These vessels are invented, so you can
   see how the page behaves. Add an aisstream.io API key in Settings for real
@@ -82,6 +89,11 @@
   <div class="setting diag-block">
     <label>What the feed is actually doing</label>
     <div id="diagnostics" class="diag">Starting up…</div>
+    <div class="row test-row">
+      <button id="run-test">Test the connection</button>
+      <span class="hint">Opens a separate connection and reports what happens.</span>
+    </div>
+    <pre id="test-output" class="test-output" hidden></pre>
     <p class="hint">If you can see a ship from the window that isn't on the
        board, look for it here first — this list ignores the filters above.</p>
   </div>
