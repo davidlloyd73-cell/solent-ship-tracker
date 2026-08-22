@@ -45,10 +45,19 @@ window.UI = (function () {
 
   /* --- the lists ---------------------------------------------------- */
 
-  /* Ships you could be looking at right now, nearest first. */
+  /* Is the position recent enough to make claims about? */
+  function positionIsCurrent(v) {
+    return v.positionAgeSec == null ||
+           v.positionAgeSec <= cfg.timings.assertPositionWithinMin * 60;
+  }
+
+  /* Ships you could be looking at right now, nearest first. Only ships whose
+     position is current: an old fix says where a ship *was*, and pointing
+     someone at a bearing it left half an hour ago is worse than saying
+     nothing. Stale ones stay on the other boards, labelled with their age. */
   function inView(vessels) {
     return vessels
-      .filter(v => v.visibility.visible)
+      .filter(v => v.visibility.visible && positionIsCurrent(v))
       .sort((a, b) => a.visibility.distNm - b.visibility.distNm);
   }
 
@@ -122,9 +131,14 @@ window.UI = (function () {
     }
 
     const stale = v.positionAgeSec > cfg.timings.positionAgeWarnMin * 60
-      ? `<span class="stale" title="Position is getting old">${ago(v.positionAgeSec)}</span>` : "";
+      ? `<span class="stale" title="Last position report">${ago(v.positionAgeSec)}</span>` : "";
+    // Once we can't vouch for the position, say so instead of quoting a
+    // bearing as though it were current.
+    if (!positionIsCurrent(v)) {
+      line3 = `Last heard ${ago(v.positionAgeSec)} — position no longer reliable`;
+    }
 
-    return `<li class="ship ${vis.visible ? "visible" : ""} cat-${v.class.category}"
+    return `<li class="ship ${vis.visible && positionIsCurrent(v) ? "visible" : ""} cat-${v.class.category}"
                 data-mmsi="${v.mmsi}" tabindex="0">
       <div class="ship-head">
         <span class="ship-name">${name}</span>
@@ -147,6 +161,6 @@ window.UI = (function () {
     el.innerHTML = vessels.map(v => shipRow(v, mode)).join("");
   }
 
-  return { clock, dayAndClock, duration, ago, escapeHtml,
+  return { clock, dayAndClock, duration, ago, escapeHtml, positionIsCurrent,
            inView, dueIn, leaving, renderList, shipRow, categoryTag };
 })();
